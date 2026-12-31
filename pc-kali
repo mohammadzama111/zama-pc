@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# pc-kali - pc jaisa hi, par andar poora Kali Linux.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+exec env PC_ROOTFS="${PC_KALI_ROOTFS:-$HOME/.local/share/zama-pc/kali}" "$HERE/pc" "$@"
