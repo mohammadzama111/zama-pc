@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# pc - apne PC par root wala poora Ubuntu chalao, host ka root password ya sudo ke bina.
+# Andar tum root (uid=0) ho, apt install chalta hai, aur network bhi.
+set -euo pipefail
+
+R="${PC_ROOTFS:-$HOME/.local/share/zama-pc/rootfs}"
+
+if [ ! -x "$R/bin/bash" ]; then
+  echo "rootfs nahi mila: $R" >&2
+  echo "pehle: ./setup.sh" >&2
+  exit 1
+fi
+
+if [ "$#" -gt 0 ]; then CMD="$*"; else CMD="/bin/bash"; fi
+
+exec unshare -Urm --propagation private /bin/bash -c '
+R="$1"; shift
+mkdir -p "$R/proc" "$R/dev" "$R/sys" "$R/mnt/downloads" "$R/mnt/host"
+for m in proc dev sys; do mount --bind "/$m" "$R/$m" 2>/dev/null || true; done
+if [ -d /downloads ]; then mount --bind /downloads "$R/mnt/downloads" 2>/dev/null || true; fi
+mount --bind "$HOME" "$R/mnt/host" 2>/dev/null || true
+cd "$R" || exit 1
+exec chroot "$R" /bin/bash -lc "$*"
+' _ "$R" "$CMD"
