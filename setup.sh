@@ -42,9 +42,26 @@ case ":$PATH:" in
   *) echo "NOTE: $HOME/.local/bin tumhare PATH me nahi hai. ~/.bashrc me ye line daalo:"; echo '  export PATH="$HOME/.local/bin:$PATH"' ;;
 esac
 
+echo "==> chown shim (user-namespace me dpkg ke liye zaroori)"
+mkdir -p "$ROOTFS/usr/local/lib"
+cat > "$ROOTFS/usr/local/lib/nochown.c" <<'CSRC'
+/* nochown - user-namespace chroot me sirf uid/gid 0 mapped hota hai, is liye
+   dpkg ka chown(uid!=0) EINVAL deta hai. Ye shim chown chup-chaap chhod deti hai. */
+#define _GNU_SOURCE
+#include <unistd.h>
+#include <sys/types.h>
+int chown(const char *p, uid_t o, gid_t g) { (void)p;(void)o;(void)g; return 0; }
+int lchown(const char *p, uid_t o, gid_t g) { (void)p;(void)o;(void)g; return 0; }
+int fchown(int fd, uid_t o, gid_t g) { (void)fd;(void)o;(void)g; return 0; }
+int fchownat(int d, const char *p, uid_t o, gid_t g, int f) { (void)d;(void)p;(void)o;(void)g;(void)f; return 0; }
+CSRC
+
 echo "==> andar packages install (ek dafa, 2-4 minute)"
 "$HOME/.local/bin/pc" 'export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
+apt-get install -y -qq --no-install-recommends build-essential >/dev/null
+cd /usr/local/lib && gcc -shared -fPIC -O2 -o nochown.so nochown.c
+export LD_PRELOAD=/usr/local/lib/nochown.so
 apt-get install -y -qq --no-install-recommends \
   ca-certificates curl wget git jq nano less unzip zip xz-utils \
   python3 python3-pip ffmpeg >/dev/null
