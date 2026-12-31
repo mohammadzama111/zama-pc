@@ -1,0 +1,115 @@
+#!/usr/bin/env bash
+# pc-agent - pc ke andar lambi job background me chalao.
+# pc wrapper band ho jaye tab bhi job chalti rehti hai; output file me rehta hai.
+set -euo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PC="${PC_BIN:-$HERE/pc}"
+JOBS="${PC_JOBS:-$HOME/.local/share/zama-pc/jobs}"
+mkdir -p "$JOBS"
+
+usage() {
+  cat <<EOF
+pc-agent - lambi job pc ke andar, background me
+
+  pc-agent run '<command>'     job shuru karo, id deta hai
+  pc-agent list                saari jobs, sabse nayi pehle
+  pc-agent log <id> [lines]    output dekho (default 40 line)
+  pc-agent wait <id>           khatam hone tak ruko, exit code wahi milega
+  pc-agent kill <id>           band karo
+  pc-agent clean               purani khatam jobs ke log hata do
+
+Jobs: $JOBS
+EOF
+}
+
+alive() { # pid
+  [ -n "${1:-}" ] && kill -0 "$1" 2>/dev/null
+}
+
+cmd_run() {
+  local cmd="${1:-}"
+  [ -n "$cmd" ] || { usage; exit 2; }
+  [ -x "$PC" ] || { echo "pc wrapper nahi mila: $PC" >&2; exit 1; }
+  local id log pidf rcf
+  id="$(date +%Y%m%d-%H%M%S)-$RANDOM"
+  log="$JOBS/$id.log"; pidf="$JOBS/$id.pid"; rcf="$JOBS/$id.rc"
+  setsid bash -c '
+    pidf=$1; rcf=$2; shift 2
+    echo $$ > "$pidf"
+    "$@"
+    echo $? > "$rcf"
+  ' _ "$pidf" "$rcf" "$PC" "$cmd" </dev/null >"$log" 2>&1 &
+  # pid file background process likhta hai; thoda intezaar
+  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$pidf" ] && break; sleep 0.1; done
+  echo "$id"
+}
+
+cmd_list() {
+  shopt -s nullglob
+  local any=0 f id
+  for f in "$JOBS"/*.log; do
+    id="$(basename "$f" .log)"; any=1
+    if [ -f "$JOBS/$id.rc" ]; then
+      printf '%s  done(%s)  %s\n' "$id" "$(cat "$JOBS/$id.rc")" "$(wc -l < "$f") lines"
+    elif alive "$(cat "$JOBS/$id.pid" 2>/dev/null || true)"; then
+      printf '%s  running   %s\n' "$id" "$(wc -l < "$f") lines"
+    else
+      printf '%s  dead      %s\n' "$id" "$(wc -l < "$f") lines"
+    fi
+  done
+  [ "$any" = 1 ] || echo "koi job nahi"
+}
+
+cmd_log() {
+  local id="${1:-}" n="${2:-40}"
+  [ -n "$id" ] || { usage; exit 2; }
+  [ -f "$JOBS/$id.log" ] || { echo "job nahi mila: $id" >&2; exit 1; }
+  tail -n "$n" "$JOBS/$id.log"
+  if [ -f "$JOBS/$id.rc" ]; then echo "--- exit $(cat "$JOBS/$id.rc")"; else echo "--- abhi chal rahi hai"; fi
+}
+
+cmd_wait() {
+  local id="${1:-}"
+  [ -n "$id" ] || { usage; exit 2; }
+  [ -f "$JOBS/$id.log" ] || { echo "job nahi mila: $id" >&2; exit 1; }
+  while [ ! -f "$JOBS/$id.rc" ]; do
+    if ! alive "$(cat "$JOBS/$id.pid" 2>/dev/null || true)"; then
+      echo "job mar gayi (pid zinda nahi), log dekho: pc-agent log $id" >&2
+      return 1
+    fi
+    sleep 1
+  done
+  cmd_log "$id" 40 >&2
+  return "$(cat "$JOBS/$id.rc")"
+}
+
+cmd_kill() {
+  local id="${1:-}" pid
+  [ -n "$id" ] || { usage; exit 2; }
+  pid="$(cat "$JOBS/$id.pid" 2>/dev/null || true)"
+  alive "$pid" || { echo "job chal nahi rahi: $id"; return 0; }
+  kill -TERM -"$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+  echo "band kiya: $id"
+}
+
+cmd_clean() {
+  shopt -s nullglob
+  local f id n=0
+  for f in "$JOBS"/*.rc; do
+    id="$(basename "$f" .rc)"; n=$((n+1))
+    rm -f "$JOBS/$id.log" "$JOBS/$id.pid" "$f"
+  done
+  echo "$n job hata di"
+}
+
+case "${1:-}" in
+  run)   shift; cmd_run "$@" ;;
+  list|ls) cmd_list ;;
+  log)   shift; cmd_log "$@" ;;
+  wait)  shift; cmd_wait "$@" ;;
+  kill)  shift; cmd_kill "$@" ;;
+  clean) cmd_clean ;;
+  ""|-h|--help|help) usage ;;
+  *) echo "samajh nahi aaya: $1" >&2; usage; exit 2 ;;
+esac
