@@ -32,8 +32,10 @@ unshare -Urm true && echo ok
 ```bash
 git clone https://github.com/mohammadzama111/zama-pc.git
 cd zama-pc
-./setup.sh
+bash setup.sh
 ```
+
+**Note:** Web commit se files 644 mode me aati hain, is liye `bash <script>` se chalao - ya ek dafa `chmod +x *.sh pc pc-agent pc-kali` kar lo.
 
 `setup.sh` ye karta hai: base Ubuntu download, extract, apt theek, `pc` ko `~/.local/bin` me daalta hai, phir ek dafa packages install karta hai
 (`python3`, `ffmpeg`, `jq`, `git`, `curl`, `wget`, `zip`, `nano`).
@@ -58,7 +60,7 @@ Andar ke raaste:
 
 Rootfs ki jagah badalni ho:
 ```bash
-PC_ROOTFS=/data/ubuntu ./setup.sh
+PC_ROOTFS=/data/ubuntu bash setup.sh
 PC_ROOTFS=/data/ubuntu pc 'id -u'
 ```
 
@@ -95,10 +97,10 @@ Base setup ke baad jo chahiye, uske apne script hain:
 
 | script | kya milta hai |
 |---|---|
-| `./setup-dev.sh` | C, C++, Python, Node, PHP, Ruby, Go, Rust, Java, Lua, Perl, SQLite, git, cmake, imagemagick, ffmpeg, pandoc |
-| `./setup-office.sh` | LibreOffice (Word/Excel/PowerPoint files kholna, banana, PDF/CSV me badalna) |
-| `./setup-kali.sh` | alag Kali Linux rootfs + `pc-kali` (nmap, sqlmap, hydra, john, hashcat, tshark, gobuster...) |
-| `./setup-remote.sh` | phone se control: SSH key + `pc-bot` (Telegram bot) |
+| `bash setup-dev.sh` | C, C++, Python, Node, PHP, Ruby, Go, Rust, Java, Lua, Perl, SQLite, git, cmake, imagemagick, ffmpeg, pandoc |
+| `bash setup-office.sh` | LibreOffice (Word/Excel/PowerPoint files kholna, banana, PDF/CSV me badalna) |
+| `bash setup-kali.sh` | alag Kali Linux rootfs + `pc-kali` (nmap, sqlmap, hydra, john, hashcat, tshark, gobuster...) |
+| `bash setup-remote.sh` | phone se control: SSH key + `pc-bot` (Telegram bot) |
 
 ## Phone se control
 
@@ -114,7 +116,7 @@ Phone se koi bhi command bhejo - `pc` ke andar chalegi, jawab wapas aayega.
 PC par `sudo systemctl enable --now ssh`, phir phone se `ssh -i id_ed25519 user@pc-ip`.
 Ghar ke bahar se: dono par Tailscale (free) lagao - IP ki zaroorat nahi.
 
-**Cloud VM (free, bina card)**: GitHub Codespaces ya GitHub Actions + tmate. Isi repo ko wahan clone karke `./setup.sh` chala do.
+**Cloud VM (free, bina card)**: GitHub Codespaces ya GitHub Actions + tmate. Isi repo ko wahan clone karke `bash setup.sh` chala do.
 
 ## Jo nahi hota (saaf saaf)
 
