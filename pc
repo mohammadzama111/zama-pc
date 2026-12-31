@@ -20,5 +20,9 @@ for m in proc dev sys; do mount --bind "/$m" "$R/$m" 2>/dev/null || true; done
 if [ -d /downloads ]; then mount --bind /downloads "$R/mnt/downloads" 2>/dev/null || true; fi
 mount --bind "$HOME" "$R/mnt/host" 2>/dev/null || true
 cd "$R" || exit 1
-exec chroot "$R" /bin/bash -lc "$*"
+# user-namespace me sirf uid/gid 0 mapped hai; dpkg ke chown ko chup karane ke liye shim.
+# PRE andar set hota hai, warna chroot binary khud ise load karne ki koshish karta hai.
+PRE=""
+[ -f "$R/usr/local/lib/nochown.so" ] && PRE="export LD_PRELOAD=/usr/local/lib/nochown.so; "
+exec chroot "$R" /bin/bash -lc "$PRE$*"
 ' _ "$R" "$CMD"
