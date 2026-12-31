@@ -86,3 +86,38 @@ PC_ROOTFS=/data/ubuntu pc 'id -u'
 ## License
 
 MIT
+
+---
+
+## Ek hi jagah se poora workstation
+
+Base setup ke baad jo chahiye, uske apne script hain:
+
+| script | kya milta hai |
+|---|---|
+| `./setup-dev.sh` | C, C++, Python, Node, PHP, Ruby, Go, Rust, Java, Lua, Perl, SQLite, git, cmake, imagemagick, ffmpeg, pandoc |
+| `./setup-office.sh` | LibreOffice (Word/Excel/PowerPoint files kholna, banana, PDF/CSV me badalna) |
+| `./setup-kali.sh` | alag Kali Linux rootfs + `pc-kali` (nmap, sqlmap, hydra, john, hashcat, tshark, gobuster...) |
+| `./setup-remote.sh` | phone se control: SSH key + `pc-bot` (Telegram bot) |
+
+## Phone se control
+
+**Telegram bot** (sabse aasan):
+```bash
+export PC_BOT_TOKEN='<@BotFather se token>'
+export PC_BOT_OWNER='<tumhara telegram id>'   # bot ko /id bhejo, wo bata dega
+pc-bot
+```
+Phone se koi bhi command bhejo - `pc` ke andar chalegi, jawab wapas aayega.
+
+**SSH** (bina bot ke): `setup-remote.sh` ek key banata hai (`~/.local/share/zama-pc/ssh/id_ed25519`).
+PC par `sudo systemctl enable --now ssh`, phir phone se `ssh -i id_ed25519 user@pc-ip`.
+Ghar ke bahar se: dono par Tailscale (free) lagao - IP ki zaroorat nahi.
+
+**Cloud VM (free, bina card)**: GitHub Codespaces ya GitHub Actions + tmate. Isi repo ko wahan clone karke `./setup.sh` chala do.
+
+## Jo nahi hota (saaf saaf)
+
+- **Android apps**: Waydroid/Anbox ko binder kernel module chahiye, emulator ko KVM - ye rootless container me nahi milte. QEMU + Android-x86 software emulation se boot ho sakta hai par itna dheema ki roz ka kaam nahi. APK **banana** ho sakta hai (JDK + Android SDK), chalana nahi.
+- **Asli MS Office**: paid Windows software hai. LibreOffice wahi .docx/.xlsx khol leta hai.
+- **GUI apps**: display nahi hai, is liye sab headless (file -> file).
